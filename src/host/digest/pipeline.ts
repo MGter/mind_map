@@ -70,7 +70,7 @@ export class DigestPipeline {
 
   /** On-demand: regenerate only when the transcript hash changed. */
   async ensure(sessionId: string): Promise<Digest> {
-    return await this.run(sessionId, { force: false })
+    return await this.run(sessionId, { force: true })
   }
 
   /** Manual refresh: skips the debounce, forces regeneration (ignores hash). */
