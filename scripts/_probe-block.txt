@@ -1,0 +1,38 @@
+  // ---- 11c. drawer search: titles + full conversation content ------------
+  const searchBoxPoint = await page.evaluate(() => {
+    const input = document.querySelector('[data-talkmap-drawer-search]')
+    if (input === null) return null
+    const r = input.getBoundingClientRect()
+    return { x: Math.round(r.x + 30), y: Math.round(r.y + r.height / 2) }
+  })
+  check('抽屉里有搜索框', searchBoxPoint !== null, JSON.stringify(searchBoxPoint))
+  if (searchBoxPoint !== null) {
+    await page.mouse.click(searchBoxPoint.x, searchBoxPoint.y)
+    await page.keyboard.type('标注')
+    await page.waitForTimeout(400)
+    const titleFiltered = await page.evaluate(() => ({
+      rows: [...document.querySelectorAll('[data-stack-card]')].map(node => node.textContent),
+      hits: document.querySelectorAll('[data-talkmap-search-hit]').length,
+    }))
+    check('按标题筛选抽屉里的对话',
+      titleFiltered.rows.length === 1 && (titleFiltered.rows[0] ?? '').includes('标注'),
+      JSON.stringify(titleFiltered))
+    // now a term that only exists in conversation CONTENT (harness: s3)
+    await page.fill('[data-talkmap-drawer-search]', '')
+    await page.keyboard.type('物理')
+    await page.waitForTimeout(900)
+    const contentHits = await page.evaluate(() => {
+      const hits = [...document.querySelectorAll('[data-talkmap-search-hit]')]
+      return {
+        count: hits.length,
+        sessionIds: hits.map(node => node.getAttribute('data-talkmap-search-hit')),
+        snippet: hits[0] === undefined ? null : hits[0].textContent,
+        searchCalls: window.__harness.log.filter(entry => entry.kind === 'rpc.search').map(entry => entry.detail.query),
+      }
+    })
+    check('唤起了宿主全文搜索 session/search',
+      (contentHits.searchCalls ?? []).includes('物理'), JSON.stringify(contentHits.searchCalls))
+    check('显示全部对话里的内容命中（可以不在本文件夹）',
+      contentHits.count === 1 && contentHits.sessionIds[0] === 's3', JSON.stringify(contentHits))
+    check('命中项带出处片段', String(contentHits.snippet ?? '').includes('Matter.js'), String(contentHits.snippet))
+  }
