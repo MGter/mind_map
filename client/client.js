@@ -1054,8 +1054,29 @@ var canvas = {
     return void 0;
   }
 };
+/**
+ * dsh web is usually opened over plain http on a LAN address — an insecure
+ * context, where `crypto` exists but `crypto.randomUUID` does not (only
+ * `getRandomValues` is allowed there). Build a v4 UUID from that instead of
+ * throwing: the first card insert used to die here, which crashed the whole
+ * map surface on mount ("slot entry crashed in 'main'") and left the side
+ * panel empty.
+ */
+function mindMapUuid() {
+  const api = typeof globalThis !== "undefined" ? globalThis.crypto : void 0;
+  if (api && typeof api.randomUUID === "function") return api.randomUUID();
+  const bytes = new Uint8Array(16);
+  if (api && typeof api.getRandomValues === "function") api.getRandomValues(bytes);
+  else for (let i = 0; i < 16; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+  bytes[6] = bytes[6] & 15 | 64;
+  bytes[8] = bytes[8] & 63 | 128;
+  let hex = "";
+  for (let i = 0; i < 16; i += 1) hex += (bytes[i] + 256).toString(16).slice(1);
+  return hex.slice(0, 8) + "-" + hex.slice(8, 12) + "-" + hex.slice(12, 16) + "-" + hex.slice(16, 20) + "-" + hex.slice(20);
+}
+
 function newCardId() {
-  return `card-${crypto.randomUUID()}`;
+  return `card-${mindMapUuid()}`;
 }
 
 // src/client/hotkey.ts
@@ -12756,7 +12777,7 @@ function SpawnPreview(props) {
     };
     canvas.addCards({ [cardId]: card });
     canvas.addEdges({
-      [`edge-${crypto.randomUUID()}`]: {
+      [`edge-${mindMapUuid()}`]: {
         boardId: INBOX_BOARD_ID,
         fromCardId: pending.parent.cardId,
         toCardId: cardId,
@@ -15471,7 +15492,7 @@ function CanvasInner(props) {
     const geometry = sideHandles(fromCardId, toCardId);
     const fromTitle = sessions.byId[fromCard.sessionId]?.displayTitle;
     canvas.addEdges({
-      [`edge-${crypto.randomUUID()}`]: {
+      [`edge-${mindMapUuid()}`]: {
         boardId: INBOX_BOARD_ID,
         fromCardId,
         toCardId,
@@ -15496,7 +15517,7 @@ function CanvasInner(props) {
     if (fromCard === void 0 || toCard === void 0) return void 0;
     const geometry = sideHandles(fromCard, toCard);
     const fromTitle = sessions.byId[fromCard.sessionId]?.displayTitle;
-    const edgeId = `edge-${crypto.randomUUID()}`;
+    const edgeId = `edge-${mindMapUuid()}`;
     canvas.addEdges({
       [edgeId]: {
         boardId: INBOX_BOARD_ID,

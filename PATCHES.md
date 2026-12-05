@@ -669,3 +669,67 @@ node test/probe.mjs         # 无头 Edge 全链路 19 项（自己起静态服�
 
 备份：`~/.dsh/deployments/mind-map-labels-20261121/`（改动前的 profile `package.json`、lock、新 tgz）。
 服务重启会换掉 `dsh web` 打印的 token 链接，浏览器那侧要重新打开一次。
+
+## 2026-12-06 修「思维图打不开」—— 非安全上下文里 crypto.randomUUID 不存在
+
+现象（10.10.40.32:3080，浏览器直接开 `http://10.10.40.32:3080`）：
+
+- 右侧「思维图」页签开着，但面板里**只有一颗「🧠 打开思维图」占位按钮**，点它也没用；
+  整张云图（点、连线、状态栏）都不出现。
+- 控制台两行错误，指向同一个原因：
+
+  ```
+  TypeError: crypto.randomUUID is not a function
+  slot entry crashed in 'main': TypeError: crypto.randomUUID is not a function
+  ```
+
+原因：`crypto.randomUUID()` 只在**安全上下文**（https / localhost / file）里存在。
+dsh web 是 `127.0.0.1:3080` + 转发成 `http://10.10.40.32:3080` 用的，浏览器判定为不安全上下文 ——
+`window.crypto` 在、`crypto.getRandomValues` 在，**只有 `randomUUID` 是 undefined**。
+而建卡（`newCardId`）和建连线（3 处 `edge-<uuid>`）都直接调它：云图挂载时第一批数据就要建卡，
+第一次调用就抛，整个 surface 被槽位当作崩溃摘掉，于是只剩占位按钮。
+在 localhost 或 https 下永远复现不了，所以之前一直没暴露。
+
+改法（`client/client.js`，5 处）：
+
+- 新增 `mindMapUuid()`：有 `crypto.randomUUID` 就用它（https/localhost 行为完全不变）；
+  没有就用 `crypto.getRandomValues()` 按 RFC 4122 拼一个 v4（这个方法不受安全上下文限制）；
+  连 `getRandomValues` 都没有才退到 `Math.random`。
+- 4 个 id 生成点改走它：`newCardId()`、`SpawnPreview` 的分叉连线、`MapCanvas` 的
+  `createLinkEdge` / `materialiseEdge`。
+
+源码侧同步（`src/`，方便以后再回到源码构建）：新增 `src/client/uid.ts`，`canvas-store.ts`、
+`MapCanvas.tsx`、`SpawnPreview.tsx` 改成 `uuid()`。顺带把 `src/client/mind_map.module.css`
+改名成 `mind-map.module.css`（18 个 import 写的一直是 `./mind-map.module.css`，
+文件名对不上时 `node scripts/build-client.mjs` 直接报 “Could not resolve”）。构建产物仍**不含**
+云图（`src/graph/graph-surface.js` 没人 import，是 bundle 的抄件），线上 bundle 依旧以本文件
+下面那条 apply-patch 线为准。
+
+回归测试：`test/insecure-context.test.mjs`（5 项，纯 node，无需浏览器）
+—— 断言 bundle 里没有裸的 `crypto.randomUUID()` 调用、4 个 id 点都走 fallback，
+并把 helper 放进一个只给 `getRandomValues` 的假 crypto 里真跑一遍（v4 形状、200 次不重复、
+有原生 `randomUUID` 时优先用原生）。
+
+顺带修好两条早就红了的静态断言：`test/edge-autopush.test.mjs` 与 `test/host-digest.test.mjs`
+还在断言旧路由 `/mind-map/digest/ensure`，实际是 `/mind_map/digest/ensure`（改名的历史遗留）。
+现在 `node --test test/*.test.mjs` = **35/35 全绿**，`node test/bundle-smoke.mjs` 也 PASS。
+
+验证：
+
+- 离线测试台（**故意用不安全源** `http://10.10.40.32:8791/test/index.html`，不是 localhost）：
+  换成打过补丁的 bundle 后云图正常出点、出连线、悬停出标题，控制台无错误；
+- 线上：装到 profile 后 reload `http://10.10.40.32:3080`，思维图页签里直接出云图
+  （264 个点，`relayout 264 cards in 142 ms`），控制台只剩那条 boot 面包屑。
+
+### 部署（10.10.40.32，profile=web）
+
+1. 从安装副本打 `mind_map-0.1.66-cloud-uid.tgz`（sha256 `bf91dfca…`，只换了 `client/client.js`）；
+2. 放进 `~/.dsh/profiles/web/vendor/`，`package.json` 的 `mind_map` 指向它；
+3. `/home/linuxbrew/.linuxbrew/bin/node /home/linuxbrew/.linuxbrew/bin/pnpm install --prefer-offline`
+   （仍需 node 24，理由同上一节）；
+4. `node_modules/mind_map/client/client.js` sha256 = `bf91dfca269998ca4233fc07ee9e64bdf8cbe6068aa558b18194618564f54f81`；
+5. **不用重启 dsh web**：聚合脚本 `plugins/??…` 是每次请求现读磁盘，
+   `curl` 下来 `grep -c mindMapUuid` = 5，浏览器 F5（或 client-hmr）即可。
+   （不重启也就不会换掉 token 链接。）
+
+备份：`~/.dsh/deployments/mind-map-uid-20261206/`（改动前的 profile `package.json` 与 `pnpm-lock.yaml`）。

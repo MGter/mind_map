@@ -9,6 +9,7 @@ import { mindMapApi } from './api.ts'
 import { setLocalePref } from './i18n.ts'
 import type { Card, Digest, FrameGeometry, MapEdgeData, MapGlobal, Camera } from '../shared/model.ts'
 import { INBOX_BOARD_ID } from '../shared/model.ts'
+import { uuid } from './uid.ts'
 
 export interface CanvasState {
   readonly phase: 'idle' | 'loading' | 'ready' | 'error'
@@ -454,7 +455,7 @@ export const canvas = {
 }
 
 export function newCardId(): string {
-  return `card-${crypto.randomUUID()}`
+  return `card-${uuid()}`
 }
 
 export { INBOX_BOARD_ID }

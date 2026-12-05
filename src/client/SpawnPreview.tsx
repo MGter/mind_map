@@ -13,6 +13,7 @@ import { canvas, INBOX_BOARD_ID, newCardId } from './canvas-store.ts'
 import { buildInjectionText } from './digest-text.ts'
 import { closeMapPanel, forkSessionInUi, getServices, mapUi, openSessionInUi } from './map-state.ts'
 import { callRpc } from './rpc.ts'
+import { uuid } from './uid.ts'
 import { t } from './i18n.ts'
 import type { Card, EdgeInjection } from '../shared/model.ts'
 import styles from './mind-map.module.css'
@@ -69,7 +70,7 @@ export function SpawnPreview(props: {
     }
     canvas.addCards({ [cardId]: card })
     canvas.addEdges({
-      [`edge-${crypto.randomUUID()}`]: {
+      [`edge-${uuid()}`]: {
         boardId: INBOX_BOARD_ID,
         fromCardId: pending.parent.cardId,
         toCardId: cardId,

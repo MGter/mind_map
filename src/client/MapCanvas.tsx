@@ -22,6 +22,7 @@ import '@xyflow/react/dist/style.css'
 import type { RootSlotStandardProps, SessionListState, SessionStatusFact, WorkspaceListState } from './dsh.ts'
 import type { Card, Digest, FrameGeometry } from '../shared/model.ts'
 import { canvas, INBOX_BOARD_ID, newCardId, type CanvasState } from './canvas-store.ts'
+import { uuid } from './uid.ts'
 import { COLOR_TAGS } from './colors.ts'
 import { buildPushText, digestIsEmpty } from './digest-text.ts'
 import { edgeSyncState, lineageSyncState } from './edge-sync.ts'
@@ -1539,7 +1540,7 @@ function CanvasInner(props: RootSlotStandardProps): React.JSX.Element {
     const geometry = sideHandles(fromCardId, toCardId)
     const fromTitle = sessions.byId[fromCard.sessionId]?.displayTitle
     canvas.addEdges({
-      [`edge-${crypto.randomUUID()}`]: {
+      [`edge-${uuid()}`]: {
         boardId: INBOX_BOARD_ID,
         fromCardId,
         toCardId,
@@ -1576,7 +1577,7 @@ function CanvasInner(props: RootSlotStandardProps): React.JSX.Element {
     if (fromCard === undefined || toCard === undefined) return undefined
     const geometry = sideHandles(fromCard, toCard)
     const fromTitle = sessions.byId[fromCard.sessionId]?.displayTitle
-    const edgeId = `edge-${crypto.randomUUID()}`
+    const edgeId = `edge-${uuid()}`
     canvas.addEdges({
       [edgeId]: {
         boardId: INBOX_BOARD_ID,
