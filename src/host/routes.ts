@@ -403,17 +403,6 @@ export function mountMindMapRoutes(
           return
         }
 
-        if (route === 'POST /mind-map/digest/ensure') {
-          if (runtime.digest === undefined) {
-            sendJson(response, 503, { error: 'digest layer unavailable (llm service missing)' })
-            return
-          }
-          const body = refreshDigestBody.parse(await readJsonBody(request))
-          const digest = await runtime.digest.ensure(body.sessionId)
-          sendJson(response, 200, { sessionId: body.sessionId, digest })
-          return
-        }
-
         if (route === 'POST /mind-map/digest/refresh') {
           if (runtime.digest === undefined) {
             sendJson(response, 503, { error: 'digest layer unavailable (llm service missing)' })

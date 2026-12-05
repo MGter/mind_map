@@ -14,16 +14,10 @@ assert.match(source, /enabled: false,\s*\n\s*idleMs: 3e4/, 'DIGEST_DEFAULTS.enab
 // 2. the turn/end subscriber does nothing while disabled
 assert.match(source, /if \(!this\.config\.enabled\) return/, 'turn/end must be gated by config.enabled')
 
-// 3. on-demand regeneration exists and is hash-aware (force: false)
-assert.match(source, /async ensure\(sessionId\) \{\s*\n\s*return await this\.run\(sessionId, \{ force: false \}\)/, 'ensure() must use force: false so an unchanged transcript skips the LLM')
-
 // 4. explicit refresh is still the forced path
 assert.match(source, /async refresh\(sessionId\) \{\s*\n\s*return await this\.run\(sessionId, \{ force: true \}\)/, 'refresh() must stay forced')
-
-// 5. the route the client calls
-assert.match(source, /route === "POST \/mind-map\/digest\/ensure"/, 'missing /mind-map/digest/ensure route')
 
 // 6. a missing digest layer degrades to 503 rather than throwing
 assert.match(source, /digest layer unavailable \(llm service missing\)/, 'missing llm layer must answer 503')
 
-console.log('host-digest: 6 checks passed')
+console.log('host-digest: 4 checks passed')
