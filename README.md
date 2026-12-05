@@ -5,10 +5,9 @@ English | [中文](README.zh.md)
 A visual conversation map plugin for DeepSeek Harness (dsh): **one session is one dot**, and all sessions form a force-balanced cloud.
 
 > Derived from [Tasihi89/mind_map](https://github.com/Tasihi89/mind_map) (MIT). This repository is a heavily reworked fork.
-> **2026-11-19 rework: the card whiteboard (slot layout, workspace frames, overflow drawer, card links) is gone. Only the cloud remains.**
 
 - **One dot per session** — like Obsidian's graph view. Nothing but dots until you **hover one, which reveals that session's title** (drawn in screen space, so it stays legible at any zoom).
-- **More links, bigger dot** — the radius is a pure function of degree (`r = 1.7 + 1.3·√degree`, capped at 11px), so hubs stand out immediately.
+- **More links, bigger dot** — the radius is a pure function of its degree, so hubs stand out immediately.
 - **Keywords are nodes too** — every tag is a hollow blue "key" ring that sessions connect to, so a keyword used by many sessions becomes a big hub. Hover reads `#tag · N sessions`; click pins it (it and its sessions stay lit).
 - **Three relations, three colours** — same workspace (cool grey), shared tag (blue, via those key nodes), subagent / fork lineage (warm amber).
 - **Repulsion plus a hard core, so dots never overlap** — a continuous force simulation pushes every pair apart, and two circles keep a fixed gap; a final geometric pass de-overlaps right before the layout is persisted.
